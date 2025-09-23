@@ -241,12 +241,22 @@ Distribuído sob licença MIT. Veja `LICENSE` para mais informações.
 ## 👥 Autores
 
 - **Douglas Wenzel** - *Desenvolvimento Full Stack* - [GitHub](https://github.com/seu-usuario)
+Claro! Aqui está uma versão aprimorada e mais formal da seção de agradecimentos, mantendo a clareza e respeitando as contribuições individuais e institucionais:
+
+---
 
 ## 🙏 Agradecimentos
 
-- **CustomTkinter** - Por componentes de UI modernos
-- **DeepFace** - Por modelos de reconhecimento facial
-- **FastAPI** - Por framework API rápido e moderno
+Gostaria de expressar minha sincera gratidão a todos que contribuíram para o desenvolvimento deste projeto:
+
+* **Profa. Dra. Angelina Melaré** – Mentora do projeto de Iniciação Científica e coordenadora da linha de pesquisa em **Cidades Inteligentes**. Seu conhecimento, orientação e incentivo foram fundamentais para o avanço e qualidade deste trabalho.
+  🔗 [LinkedIn](https://br.linkedin.com/in/angelina-melare)
+
+* **Dr. Dilermando Piva Junior** – Professor orientador, por todo o apoio técnico, pedagógico e motivacional ao longo do desenvolvimento da pesquisa.
+  🔗 [LinkedIn](https://br.linkedin.com/in/dilermando-piva-jr-4373a765)
+
+* **Faculdade de Tecnologia de Votorantim (FATEC-Votorantim)** – Por oferecer estrutura, suporte acadêmico e a oportunidade de realizar pesquisas aplicadas em áreas inovadoras como cidades inteligentes.
+  🔗 [fatecvotorantim.cps.sp.gov.br](https://fatecvotorantim.cps.sp.gov.br)
 
 ---
 
