@@ -48,7 +48,8 @@ Sistema moderno de controle de acesso via reconhecimento facial com interface el
 
 ```bash
 # 1. Clone o repositório
-git clone https://github.com/seu-usuario/delta-go-facial-recognition.git
+git clone https://github.com/douglaswenzel/DeltaGo-Reconhecimento-Facial
+recognition.git
 cd delta-go-facial-recognition
 
 # 2. Instale as dependências
