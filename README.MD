@@ -249,10 +249,10 @@ Claro! Aqui está uma versão aprimorada e mais formal da seção de agradecimen
 
 Gostaria de expressar minha sincera gratidão a todos que contribuíram para o desenvolvimento deste projeto:
 
-* **Profa. Dra. Angelina Melaré** – Mentora do projeto de Iniciação Científica e coordenadora da linha de pesquisa em **Cidades Inteligentes**. Seu conhecimento, orientação e incentivo foram fundamentais para o avanço e qualidade deste trabalho.
+* **Profª. Dra. Angelina Melaré** – Mentora do projeto de Iniciação Científica e coordenadora da linha de pesquisa em **Cidades Inteligentes**. Seu conhecimento, orientação e incentivo foram fundamentais para o avanço e qualidade deste trabalho.
   🔗 [LinkedIn](https://br.linkedin.com/in/angelina-melare)
 
-* **Dr. Dilermando Piva Junior** – Professor orientador, por todo o apoio técnico, pedagógico e motivacional ao longo do desenvolvimento da pesquisa.
+* **Profº Dr. Dilermando Piva Junior** – Professor orientador, por todo o apoio técnico, pedagógico e motivacional ao longo do desenvolvimento da pesquisa.
   🔗 [LinkedIn](https://br.linkedin.com/in/dilermando-piva-jr-4373a765)
 
 * **Faculdade de Tecnologia de Votorantim (FATEC-Votorantim)** – Por oferecer estrutura, suporte acadêmico e a oportunidade de realizar pesquisas aplicadas em áreas inovadoras como cidades inteligentes.
