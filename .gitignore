@@ -46,3 +46,9 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# PyInstaller
+*.spec
+*.exe
+*.app
+*.dmg

@@ -1,5 +1,12 @@
 customtkinter>=5.2.0
 opencv-python>=4.8.0
 Pillow>=10.0.0
-requests>=2.31.0
 numpy>=1.24.0
+deepface==0.0.79
+tensorflow==2.11.0
+scipy==1.10.1
+keras==2.11.0
+pyinstaller>=5.13.0
+# SQL Server drivers (opcional - apenas se usar DB_TYPE=sqlserver)
+# pyodbc>=4.0.39  # Descomente se usar SQL Server
+# pymssql>=2.2.11  # Alternativa mais simples ao pyodbc
