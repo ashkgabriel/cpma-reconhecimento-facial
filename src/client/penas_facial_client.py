@@ -1,10 +1,18 @@
+"""
+Main application combining facial recognition with user detail view.
+Uses penas_alternativas.db database and shows detail page after successful recognition.
+"""
 import customtkinter as ctk
 import cv2
 import numpy as np
 from PIL import Image
 import os
 import sys
+import json
+import time
+import tkinter.filedialog as filedialog
 
+# Add src to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 
 from .widgets.oval_video_frame import OvalVideoFrame
@@ -12,6 +20,7 @@ from .detail_view import DetailViewFrame
 from src.shared.config import Config
 from src.server.utils import get_face_embedding, calculate_similarity
 
+# Import database utilities based on configuration
 if Config.DB_TYPE == 'sqlserver':
     try:
         from .db_utils_sqlserver import PenasDBSQLServer as PenasDB
@@ -24,6 +33,7 @@ else:
 
 
 class PenasFacialClient(ctk.CTk):
+    """Main application for facial recognition with detail view"""
     
     def __init__(self, db_path=None, db_type=None):
         super().__init__()
@@ -33,6 +43,7 @@ class PenasFacialClient(ctk.CTk):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
         
+        # Database - choose based on config or parameter
         db_type = db_type or Config.DB_TYPE
         if db_type == 'sqlserver':
             self.db = PenasDB(
@@ -43,9 +54,11 @@ class PenasFacialClient(ctk.CTk):
                 port=Config.DB_PORT
             )
         else:
+            # SQLite
             db_path = db_path or Config.SQLITE_DB_PATH
             self.db = PenasDB(db_path)
         
+        # State variables
         self.verification_status = "idle"  # idle, processing, granted, denied
         self.current_user = None
         self.current_user_id = None
@@ -299,6 +312,19 @@ class PenasFacialClient(ctk.CTk):
                     except Exception:
                         # Widget was destroyed, skip update
                         pass
+                
+                # Auto verification if enabled
+                auto_verify = Config.get_auto_verification()
+                cooldown = Config.get_verification_cooldown()
+                
+                if auto_verify and self.verification_status == "idle":
+                    current_time = time.time()
+                    if not hasattr(self, 'last_verification_time'):
+                        self.last_verification_time = 0
+                    
+                    if current_time - self.last_verification_time > cooldown:
+                        self.last_verification_time = current_time
+                        self.verify_face()
         
         self.after(50, self.update_frame)  # Update every 50ms
     
@@ -393,22 +419,38 @@ class PenasFacialClient(ctk.CTk):
             # Compare with all compatible users
             best_match = None
             best_distance = float('inf')
+            second_best_distance = float('inf')
             
             for user in compatible_users:
                 try:
                     distance = calculate_similarity(embedding, user['embedding'])
                     
                     if distance < best_distance:
+                        second_best_distance = best_distance
                         best_distance = distance
                         best_match = user
+                    elif distance < second_best_distance:
+                        second_best_distance = distance
                 except Exception as e:
                     print(f"Error comparing with {user['name']}: {e}")
                     continue
             
             # Check threshold
             threshold = Config.FACE_RECOGNITION_THRESHOLD
+            min_distance_diff = threshold * 0.3
             
             if best_match and best_distance < threshold:
+                # Check for potential false positive
+                if second_best_distance != float('inf') and (second_best_distance - best_distance) < min_distance_diff:
+                    print(f"⚠️  Possível falso positivo: melhor distância {best_distance:.2f} muito próxima da segunda {second_best_distance:.2f}")
+                    self.update_status("denied", "Acesso Negado")
+                    self.user_name_label.configure(text="Acesso Negado")
+                    self.show_message(
+                        f"❌ Verificação ambígua (Distâncias muito próximas: {best_distance:.2f} vs {second_best_distance:.2f})",
+                        "red"
+                    )
+                    self.after(3000, self.reset_verification_status)
+                    return
                 # Access granted
                 self.update_status("granted", "Acesso Liberado")
                 self.user_name_label.configure(
@@ -459,6 +501,93 @@ class PenasFacialClient(ctk.CTk):
         self.destroy()
 
 
+def get_config_path():
+    """Get the path to the configuration file"""
+    if getattr(sys, 'frozen', False):
+        # Running as compiled executable
+        executable_path = os.path.abspath(sys.executable)
+        executable_dir = os.path.dirname(executable_path)
+    else:
+        # Running as script
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        executable_dir = os.path.dirname(os.path.dirname(os.path.dirname(script_dir)))
+    
+    return os.path.join(executable_dir, 'db_config.json')
+
+
+def get_saved_db_path():
+    """Read saved database path from configuration file"""
+    config_path = get_config_path()
+    
+    if not os.path.exists(config_path):
+        return None
+    
+    try:
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = json.load(f)
+            db_path = config.get('db_path')
+            
+            # Verify that the saved path still exists
+            if db_path and os.path.exists(db_path):
+                return os.path.abspath(db_path)
+            else:
+                # Path doesn't exist anymore, return None to trigger dialog
+                return None
+    except (json.JSONDecodeError, IOError, KeyError) as e:
+        print(f"Error reading config file: {e}")
+        return None
+
+
+def save_db_path(db_path):
+    """Save database path to configuration file"""
+    config_path = get_config_path()
+    
+    try:
+        # Convert to absolute path
+        abs_path = os.path.abspath(db_path)
+        
+        config = {
+            'db_path': abs_path
+        }
+        
+        with open(config_path, 'w', encoding='utf-8') as f:
+            json.dump(config, f, indent=2)
+        
+        return True
+    except (IOError, OSError) as e:
+        print(f"Error saving config file: {e}")
+        return False
+
+
+def show_file_dialog(initial_dir=None):
+    """Show file dialog to select database file"""
+    # Create a temporary root window for the dialog (hidden)
+    root = ctk.CTk()
+    root.withdraw()  # Hide the root window
+    
+    # Set initial directory
+    if initial_dir is None:
+        if getattr(sys, 'frozen', False):
+            initial_dir = os.path.dirname(os.path.abspath(sys.executable))
+        else:
+            initial_dir = os.getcwd()
+    
+    # Show file dialog
+    db_path = filedialog.askopenfilename(
+        title="Selecione o arquivo do banco de dados",
+        initialdir=initial_dir,
+        filetypes=[
+            ("Arquivos de banco de dados", "*.db"),
+            ("Todos os arquivos", "*.*")
+        ]
+    )
+    
+    # Destroy the temporary root window
+    root.destroy()
+    
+    return db_path if db_path else None
+
+
 def main():
     """Main entry point"""
     import argparse
@@ -479,7 +608,10 @@ def main():
         script_dir = os.path.dirname(os.path.abspath(__file__))
         executable_dir = os.path.dirname(os.path.dirname(os.path.dirname(script_dir)))
     
-    # Check multiple possible locations
+    # First, check if there's a saved database path in config
+    saved_db_path = get_saved_db_path()
+    
+    # Check multiple possible locations for auto-detection
     possible_paths = [
         os.path.join(executable_dir, 'penas_alternativas.db'),  # Same dir as executable
         'penas_alternativas.db',  # Current directory
@@ -491,6 +623,10 @@ def main():
         script_dir = os.path.dirname(os.path.abspath(__file__))
         project_root = os.path.dirname(os.path.dirname(os.path.dirname(script_dir)))
         possible_paths.insert(0, os.path.join(project_root, 'penas_alternativas.db'))
+    
+    # If we have a saved path, prioritize it
+    if saved_db_path:
+        possible_paths.insert(0, saved_db_path)
     
     default_db = None
     for path in possible_paths:
@@ -523,35 +659,28 @@ def main():
     
     # Check if database exists
     if not os.path.exists(db_path):
-        is_frozen = getattr(sys, 'frozen', False)
-        print(f"❌ Database not found: {db_path}")
-        print(f"   You provided: {args.db}")
-        print(f"   Resolved to: {db_path}")
-        print(f"   Current directory: {os.getcwd()}")
+        # Database not found - show file dialog
+        print("📂 Banco de dados não encontrado. Abrindo seletor de arquivos...")
         
-        if is_frozen:
-            executable_dir = os.path.dirname(os.path.abspath(sys.executable))
-            print(f"\n   📁 Executável localizado em: {executable_dir}")
-            print(f"\n   💡 Solução:")
-            print(f"   Copie o arquivo 'penas_alternativas.db' para o mesmo diretório do executável:")
-            print(f"   {executable_dir}/penas_alternativas.db")
-            print(f"\n   Ou especifique o caminho completo:")
-            print(f"   ./CPMA_Facial_Recognition --db /caminho/completo/para/penas_alternativas.db")
+        # Show file dialog to select database
+        selected_path = show_file_dialog(initial_dir=executable_dir)
+        
+        if selected_path and os.path.exists(selected_path):
+            db_path = os.path.abspath(selected_path)
+            # Save the selected path for future use
+            if save_db_path(db_path):
+                print(f"✅ Caminho do banco de dados salvo: {db_path}")
+            else:
+                print(f"⚠️  Usando banco de dados: {db_path} (não foi possível salvar o caminho)")
         else:
-            print("\n   💡 Try one of these:")
-            print(f"   1. Run without --db flag (auto-detect):")
-            print(f"      python3 run_penas_client.py")
-            print(f"   2. Use relative path from current directory:")
-            print(f"      python3 run_penas_client.py --db penas_alternativas.db")
-            print(f"   3. Use absolute path:")
-            print(f"      python3 run_penas_client.py --db {os.path.join(os.getcwd(), 'penas_alternativas.db')}")
-        
-        print("\n   Searched in these locations:")
-        for path in possible_paths:
-            abs_path = os.path.abspath(path)
-            exists = "✅" if os.path.exists(path) else "❌"
-            print(f"     {exists} {abs_path}")
-        return
+            # User cancelled or invalid selection
+            print("❌ Nenhum arquivo de banco de dados selecionado. Encerrando aplicação.")
+            return
+    else:
+        # Database found - save it if not already saved (only if auto-detected, not from command line)
+        # Check if this was auto-detected (args.db == default_db) and not already saved
+        if args.db == default_db and db_path != saved_db_path:
+            save_db_path(db_path)
     
     print(f"✅ Using database: {db_path}")
     

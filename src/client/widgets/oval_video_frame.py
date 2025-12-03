@@ -9,20 +9,25 @@ class OvalVideoFrame(ctk.CTkFrame):
         self.border_color = "gray"
         self.border_width = 4
         
+        # Canvas para exibir o vídeo com máscara oval
         self.canvas = ctk.CTkCanvas(self, width=width, height=height, bg="#2b2b2b", highlightthickness=0)
         self.canvas.pack(padx=10, pady=10)
         
+        # Criar máscara oval
         self.create_oval_mask()
         
     def create_oval_mask(self):
+        # Criar uma imagem com transparência para a máscara oval
         self.mask_image = Image.new("L", (self.width, self.height), 0)
         draw = ImageDraw.Draw(self.mask_image)
         
+        # Desenhar um oval branco (área visível) no fundo preto (área mascarada)
         oval_margin = 40
         draw.ellipse([oval_margin, oval_margin, 
                      self.width - oval_margin, self.height - oval_margin], 
                     fill=255)
         
+        # Converter para PhotoImage para usar no canvas
         self.mask_photo = ImageTk.PhotoImage(self.mask_image)
         
     def update_border(self, color, width=None):

@@ -42,7 +42,7 @@ Sistema moderno de controle de acesso via reconhecimento facial com interface el
 ### Pré-requisitos
 - Python 3.8 ou superior
 - Webcam funcionando
-- 2GB de RAM livres
+- 2GB de RAM
 
 ### Instalação Rápida (3 minutos)
 
